@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Отсутствия{% endblock %}
+{% block heading %}Отсутствия{% endblock %}
+{% block subheading %}Отпуска, больничные, командировки — уменьшают доступный фонд рабочего времени{% endblock %}
+{% block content %}
+<form method="post" class="card form inline">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if is_admin %}
+  <label>Сотрудник<select name="employee_id">{% for e in employees %}<option value="{{ e.id }}" {{ 'selected' if e.id == user.id }}>{{ e.full_name }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label>Вид<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>С<input type="date" name="date_from" required></label>
+  <label>По<input type="date" name="date_to" required></label>
+  <label class="grow">Комментарий<input name="comment" maxlength="300"></label>
+  <button class="btn primary">Зарегистрировать</button>
+</form>
+<section class="card">
+  <table class="grid-table">
+    <tr><th>Сотрудник</th><th>Вид</th><th>Период</th><th>Комментарий</th>{% if is_admin %}<th></th>{% endif %}</tr>
+    {% for r in rows %}
+    <tr><td>{{ r.full_name }}</td><td><span class="tag abs-{{ r.kind }}">{{ kinds[r.kind] }}</span></td>
+        <td>{{ r.date_from | d }} — {{ r.date_to | d }}</td><td>{{ r.comment or '' }}</td>
+        {% if is_admin %}<td><form method="post" data-confirm="Удалить запись об отсутствии?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r.id }}">
+          <button class="linkbtn danger" name="action" value="delete">удалить</button></form></td>{% endif %}</tr>
+    {% else %}<tr><td colspan="5" class="muted">Записей нет</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

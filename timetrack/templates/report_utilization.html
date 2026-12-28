@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bar_chart, period_form, meter %}
+{% block title %}Загрузка сотрудников{% endblock %}
+{% block heading %}Загрузка сотрудников{% endblock %}
+{% block subheading %}{{ d1 | d }} — {{ d2 | d }}{% endblock %}
+{% block tools %}
+  {{ period_form(d1, d2, 'reports.utilization') }}
+  <a class="btn" href="{{ url_for('reports.export_xlsx', kind='utilization', **{'from': d1, 'to': d2}) }}">Excel</a>
+{% endblock %}
+{% block content %}
+<section class="kpis">
+  <div class="kpi"><div class="kpi-label">Средняя загрузка</div><div class="kpi-value">{{ summary.utilization | pct }}</div>
+    <div class="kpi-note">{{ summary.fact | h }} ч из {{ summary.available | h }} ч фонда</div></div>
+  <div class="kpi"><div class="kpi-label">Оплачиваемые часы</div><div class="kpi-value">{{ summary.billable | h }} <small>ч</small></div>
+    <div class="kpi-note">{{ (summary.billable / summary.fact if summary.fact else 0) | pct }} от факта</div></div>
+  <div class="kpi {{ 'alert' if summary.over }}"><div class="kpi-label">Перегружены</div><div class="kpi-value">{{ summary.over }}</div>
+    <div class="kpi-note">переработка {{ summary.overtime | h }} ч</div></div>
+  <div class="kpi"><div class="kpi-label">Недогружены</div><div class="kpi-value">{{ summary.under }}</div></div>
+</section>
+<section class="card">
+  {% set items = [] %}
+  {% for r in rows %}{% set _ = items.append({'label': r.full_name.split(' ')[0], 'a': r.fact, 'b': r.available}) %}{% endfor %}
+  {{ bar_chart(items, 'Факт', 'Фонд времени') }}
+</section>
+<section class="card">
+  <div class="table-scroll">
+  <table class="grid-table">
+    <tr><th>Сотрудник</th><th>Подразделение</th><th class="num">Норма</th><th class="num">Отсутств.</th><th class="num">Фонд</th>
+        <th class="num">План</th><th class="num">Факт</th><th>Загрузка</th><th class="num">Оплач.</th><th class="num">Перераб.</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.full_name }}<br><small class="muted">{{ r.position }}</small></td><td>{{ r.dept }}</td>
+      <td class="num">{{ r.norm | h }}</td><td class="num">{{ r.absent | h }}</td><td class="num">{{ r.available | h }}</td>
+      <td class="num">{{ r.plan | h }}</td><td class="num">{{ r.fact | h }}</td>
+      <td>{{ meter(r.utilization, r.load_status) }}<small>{{ r.utilization | pct }}</small></td>
+      <td class="num">{{ r.billability | pct }}</td><td class="num {{ 'bad' if r.overtime }}">{{ r.overtime | h }}</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{% endblock %}

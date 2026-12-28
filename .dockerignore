@@ -1,0 +1,9 @@
+.git
+.github
+instance
+vendor
+tests
+docs
+tools
+**/__pycache__
+**/.DS_Store

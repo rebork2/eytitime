@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bar_chart, meter %}
+{% block title %}Главная{% endblock %}
+{% block heading %}Добрый день, {{ user.full_name.split(' ')[1] if user.full_name.split(' ')|length > 1 else user.full_name }}!{% endblock %}
+{% block subheading %}{{ today | d }} · {{ month_start | month }}{% endblock %}
+{% block tools %}<a class="btn primary" href="{{ url_for('timesheet.week') }}">Заполнить табель</a>{% endblock %}
+{% block content %}
+<section class="kpis">
+  <div class="kpi"><div class="kpi-label">Эта неделя</div>
+    <div class="kpi-value">{{ week_fact | h }} <small>из {{ week_norm.available | h }} ч</small></div>
+    {{ meter(week_fact / week_norm.available if week_norm.available else 0) }}</div>
+  <div class="kpi"><div class="kpi-label">Факт за месяц</div>
+    <div class="kpi-value">{{ me.fact | h }} <small>ч, план {{ me.plan | h }}</small></div>
+    {{ meter(me.plan_done) }}</div>
+  <div class="kpi"><div class="kpi-label">Загрузка за месяц</div>
+    <div class="kpi-value">{{ me.utilization | pct }}</div>
+    <div class="kpi-note">фонд {{ me.available | h }} ч{% if me.absent %}, отсутствия {{ me.absent | h }} ч{% endif %}</div></div>
+  <div class="kpi {{ 'alert' if drafts }}"><div class="kpi-label">Черновики</div>
+    <div class="kpi-value">{{ drafts }}</div>
+    <div class="kpi-note">{{ 'не отправлены на согласование' if drafts else 'всё отправлено' }}</div></div>
+  {% if user.role in ('manager','admin') %}
+  <div class="kpi {{ 'alert' if pending }}"><div class="kpi-label">Ждут согласования</div>
+    <div class="kpi-value">{{ pending }}</div>
+    <div class="kpi-note"><a href="{{ url_for('approvals.inbox') }}">открыть</a></div></div>
+  {% endif %}
+</section>
+
+<div class="cols">
+  <section class="card">
+    <h2>Мои часы за 4 недели</h2>
+    {% set items = [] %}
+    {% for w in weeks_chart %}{% set _ = items.append({'label': w.label, 'a': w.fact, 'b': w.norm}) %}{% endfor %}
+    {{ bar_chart(items, 'Факт', 'Фонд времени') }}
+  </section>
+  <section class="card">
+    <h2>Отклонённые записи</h2>
+    {% if rejected %}
+    <table class="grid-table"><tr><th>Дата</th><th>Проект</th><th>Часы</th><th>Причина</th></tr>
+      {% for r in rejected %}<tr><td>{{ r.work_date | d }}</td><td>{{ r.code }}</td><td>{{ r.hours | h }}</td><td>{{ r.reject_reason }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="muted">Отклонённых записей нет.</p>{% endif %}
+  </section>
+</div>
+
+{% if projects %}
+<section class="card">
+  <h2>Проекты за {{ month_start | month | lower }}</h2>
+  <table class="grid-table">
+    <tr><th>Шифр</th><th>Проект</th><th>Клиент</th><th class="num">План, ч</th><th class="num">Факт, ч</th>
+        <th>Освоение бюджета</th><th class="num">Маржа</th><th>Риски</th></tr>
+    {% for p in projects %}
+    <tr>
+      <td>{{ p.code }}</td><td>{{ p.name }}</td><td>{{ p.client }}</td>
+      <td class="num">{{ p.plan | h }}</td><td class="num">{{ p.fact | h }}</td>
+      <td>{{ meter(p.budget_used, 'bad' if p.budget_used > 0.9 else '') }}<small>{{ p.budget_used | pct }}</small></td>
+      <td class="num">{{ p.margin | rub }}</td>
+      <td>{% for r in p.risk %}<span class="tag bad">{{ r }}</span>{% else %}<span class="tag ok">в норме</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+
+{% if team %}
+<section class="card">
+  <h2>Загрузка команды</h2>
+  <div class="team">
+    {% for t in team %}
+    <div class="team-row">
+      <span class="team-name">{{ t.full_name }}</span>
+      {{ meter(t.utilization, t.load_status) }}
+      <span class="team-val">{{ t.utilization | pct }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ code }}{% endblock %}
+{% block heading %}Ошибка {{ code }}{% endblock %}
+{% block content %}
+<div class="card"><p>{{ message }}</p><p><a class="btn" href="{{ url_for('main.dashboard') }}">На главную</a></p></div>
+{% endblock %}
+{% block bare %}
+<div class="login-wrap"><div class="login-card"><h2>Ошибка {{ code }}</h2><p>{{ message }}</p>
+<a class="btn primary" href="{{ url_for('auth.login') }}">Ко входу</a></div></div>
+{% endblock %}

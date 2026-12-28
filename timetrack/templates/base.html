@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ЭйТи Тайм{% endblock %} — учёт рабочего времени</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+</head>
+<body>
+{% if user %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="logo">AT</span><span><b>ЭйТи Тайм</b><small>ООО «ЭйТи Консалтинг»</small></span>
+    </a>
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'on' if ep == 'main.dashboard' }}">Главная</a>
+      <a href="{{ url_for('timesheet.week') }}" class="{{ 'on' if ep.startswith('timesheet') }}">Мой табель</a>
+      <a href="{{ url_for('absences.index') }}" class="{{ 'on' if ep.startswith('absences') }}">Отсутствия</a>
+      {% if user.role in ('manager', 'admin') %}
+      <div class="nav-group">Управление</div>
+      <a href="{{ url_for('planning.board') }}" class="{{ 'on' if ep.startswith('planning') }}">Планирование</a>
+      <a href="{{ url_for('approvals.inbox') }}" class="{{ 'on' if ep.startswith('approvals') }}">Согласование</a>
+      <a href="{{ url_for('imports.upload') }}" class="{{ 'on' if ep.startswith('imports') }}">Импорт из Таймшита</a>
+      <div class="nav-group">Отчёты</div>
+      <a href="{{ url_for('reports.plan_fact') }}" class="{{ 'on' if ep == 'reports.plan_fact' }}">План / факт по проектам</a>
+      <a href="{{ url_for('reports.utilization') }}" class="{{ 'on' if ep == 'reports.utilization' }}">Загрузка сотрудников</a>
+      <div class="nav-group">Справочники</div>
+      <a href="{{ url_for('directories.table', name='projects') }}" class="{{ 'on' if ep.startswith('directories') }}">НСИ</a>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <a href="{{ url_for('reports.audit_log') }}" class="{{ 'on' if ep == 'reports.audit_log' }}">Журнал аудита</a>
+      {% endif %}
+    </nav>
+    <div class="me">
+      <div class="me-name">{{ user.full_name }}</div>
+      <div class="me-role">{{ ROLE_NAMES[user.role] }} · {{ user.position_name }}</div>
+      <div class="me-actions">
+        <a href="{{ url_for('auth.change_password') }}">Сменить пароль</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="linkbtn">Выйти</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="sub">{% block subheading %}{% endblock %}</div>
+      </div>
+      <div class="head-tools">{% block tools %}{% endblock %}</div>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flashes">{% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+<script>window.CSRF = "{{ csrf_token() }}";</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

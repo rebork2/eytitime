@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Мой табель{% endblock %}
+{% block heading %}Табель за неделю{% endblock %}
+{% block subheading %}{{ ws | d }} — {{ days[-1] | d }} · фонд времени {{ fund.available | h }} ч{% if fund.absent %} (отсутствия {{ fund.absent | h }} ч){% endif %}{% endblock %}
+{% block tools %}
+  <a class="btn" href="{{ url_for('timesheet.week', week=prev_week) }}">← Пред. неделя</a>
+  <a class="btn" href="{{ url_for('timesheet.week') }}">Текущая</a>
+  <a class="btn" href="{{ url_for('timesheet.week', week=next_week) }}">След. неделя →</a>
+{% endblock %}
+{% block content %}
+<form method="post" id="timesheet" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="week" value="{{ ws }}">
+  <div class="status-line">
+    Статус недели:
+    {% if not statuses %}<span class="tag">пусто</span>{% endif %}
+    {% for s in statuses %}<span class="tag st-{{ s }}">{{ {'draft':'черновик','submitted':'на согласовании','approved':'согласовано','rejected':'отклонено'}[s] }}</span>{% endfor %}
+  </div>
+  <div class="table-scroll">
+  <table class="ts" id="ts-table">
+    <thead>
+      <tr>
+        <th class="left">Проект</th><th class="left">Вид работ</th>
+        {% for d in days %}
+          {% set key = d.isoformat() %}
+          <th class="{{ 'off' if calendar[key] == 0 }} {{ 'today' if d == today }}">
+            {{ weekdays[loop.index0] }}<br><small>{{ d.strftime('%d.%m') }}</small>
+            {% if key in absences %}<div class="abs">{{ absence_names[absences[key]] }}</div>
+            {% elif calendar[key] and calendar[key] < 8 %}<div class="abs short">{{ calendar[key] | h }} ч</div>{% endif %}
+          </th>
+        {% endfor %}
+        <th>Итого</th><th>План</th><th class="left">Комментарий</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr data-row>
+        <td class="left">{{ r.project }}</td><td class="left">{{ r.work_type }}</td>
+        {% for d in days %}
+          {% set key = d.isoformat() %}{% set cell = r.cells.get(key) %}
+          {% set locked = cell and cell.status in ('submitted','approved') %}
+          <td class="{{ 'off' if calendar[key] == 0 }} {{ ('st-' ~ cell.status) if cell }}">
+            <input class="h" name="h_{{ r.project_id }}_{{ r.work_type_id }}_{{ key }}" data-day="{{ key }}"
+                   value="{{ cell.hours | h if cell else '' }}" inputmode="decimal" autocomplete="off"
+                   {% if locked or d > today %}readonly{% endif %}
+                   title="{{ (cell.reject_reason ~ '') if cell and cell.status == 'rejected' else '' }}">
+          </td>
+        {% endfor %}
+        <td class="row-total num">0</td>
+        <td class="num muted">{{ plan_by_project.get(r.project_id, 0) | h if r.show_plan and plan_by_project.get(r.project_id) else '' }}</td>
+        <td class="left"><input class="comment" name="c_{{ r.project_id }}_{{ r.work_type_id }}" value="{{ r.comment or '' }}" maxlength="500"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th class="left" colspan="2">Итого за день</th>
+        {% for d in days %}<th class="day-total" data-day="{{ d.isoformat() }}" data-norm="{{ calendar[d.isoformat()] }}">0</th>{% endfor %}
+        <th id="week-total">0</th><th>{{ plan_by_project.values() | sum | h }}</th><th></th>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+
+  <div id="ts-check" class="ts-check" data-url="{{ url_for('api.timesheet_validate') }}" data-week="{{ ws }}" aria-live="polite"></div>
+
+  <div class="add-row">
+    <select id="new-project"><option value="">+ Добавить проект…</option>
+      {% for p in projects %}<option value="{{ p.id }}">{{ p.code }} {{ p.name }}</option>{% endfor %}</select>
+    <select id="new-wt">{% for w in work_types %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select>
+    <button type="button" class="btn" id="add-row-btn">Добавить строку</button>
+  </div>
+
+  <div class="actions">
+    <span class="hint">Часы вводятся числом (7,5) или временем (7:30). Серые ячейки — выходные; заблокированы согласованные записи и будущие дни.</span>
+    <button class="btn" name="action" value="save">Сохранить черновик</button>
+    <button class="btn primary" name="action" value="submit">Отправить на согласование</button>
+  </div>
+</form>
+
+<template id="row-tpl">
+  <tr data-row>
+    <td class="left" data-project></td><td class="left" data-wt></td>
+    {% for d in days %}<td class="{{ 'off' if calendar[d.isoformat()] == 0 }}"><input class="h" data-day="{{ d.isoformat() }}" data-name="{{ d.isoformat() }}" inputmode="decimal" autocomplete="off" {% if d > today %}readonly{% endif %}></td>{% endfor %}
+    <td class="row-total num">0</td><td class="num muted">—</td><td class="left"><input class="comment" data-comment maxlength="500"></td>
+  </tr>
+</template>
+{% endblock %}

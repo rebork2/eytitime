@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Производственный календарь{% endblock %}
+{% block heading %}Производственный календарь{% endblock %}
+{% block subheading %}{{ d1 | month }} · рабочих дней {{ workdays }}, норма {{ total | h }} ч (40-часовая неделя){% endblock %}
+{% block tools %}
+  <a class="btn" href="{{ url_for('directories.calendar', year=prev_m[0], month=prev_m[1]) }}">←</a>
+  <a class="btn" href="{{ url_for('directories.calendar', year=next_m[0], month=next_m[1]) }}">→</a>
+{% endblock %}
+{% block content %}
+<nav class="tabs">
+  {% for key, d in directories.items() %}<a href="{{ url_for('directories.table', name=key) }}">{{ d.title }}</a>{% endfor %}
+  <a class="on" href="{{ url_for('directories.calendar') }}">Производственный календарь</a>
+</nav>
+<section class="card">
+  <div class="cal">
+    {% for w in weekdays %}<div class="cal-h">{{ w }}</div>{% endfor %}
+    {% for _ in range(lead) %}<div></div>{% endfor %}
+    {% for d in days %}
+    <form method="post" class="cal-day t-{{ d.type }}" title="{{ d.note or '' }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="day" value="{{ d.date }}">
+      <input type="hidden" name="note" value="{{ d.note or '' }}">
+      <b>{{ d.date.day }}</b><span>{{ d.hours | h }} ч</span>
+      {% if d.note %}<small>{{ d.note }}</small>{% endif %}
+      <select name="day_type" onchange="this.form.submit()">
+        <option value="W" {{ 'selected' if d.type == 'W' }}>рабочий</option>
+        <option value="S" {{ 'selected' if d.type == 'S' }}>сокращённый</option>
+        <option value="H" {{ 'selected' if d.type == 'H' }}>выходной</option>
+      </select>
+    </form>
+    {% endfor %}
+  </div>
+  <p class="hint">Календарь заполнен по постановлению Правительства РФ о переносе выходных дней. Перед эксплуатацией сверьте с официальным производственным календарём (КонсультантПлюс).</p>
+</section>
+{% endblock %}

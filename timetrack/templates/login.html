@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block bare %}
+<div class="login-wrap">
+  <form class="login-card" method="post">
+    <div class="brand big"><span class="logo">AT</span><span><b>ЭйТи Тайм</b><small>Планирование и учёт рабочего времени</small></span></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Логин<input name="login" autocomplete="username" required autofocus></label>
+    <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary wide">Войти</button>
+    <p class="hint">ООО «ЭйТи Консалтинг» · доступ только для сотрудников</p>
+  </form>
+</div>
+{% endblock %}

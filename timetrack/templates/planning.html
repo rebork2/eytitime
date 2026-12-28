@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Планирование{% endblock %}
+{% block heading %}Планирование загрузки{% endblock %}
+{% block subheading %}Неделя {{ ws | d }} — {{ week_end | d }}{% endblock %}
+{% block tools %}
+  <a class="btn" href="{{ url_for('planning.board', week=prev_week) }}">← Пред. неделя</a>
+  <a class="btn" href="{{ url_for('planning.board') }}">Текущая</a>
+  <a class="btn" href="{{ url_for('planning.board', week=next_week) }}">След. неделя →</a>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Загрузка на 5 недель (план, ч / фонд, ч)</h2>
+  <div class="table-scroll">
+  <table class="grid-table heat">
+    <tr><th>Сотрудник</th><th>Подразделение</th>{% for w in weeks %}<th class="num">{{ w.strftime('%d.%m') }}</th>{% endfor %}</tr>
+    {% for g_ in grid %}
+    <tr><td>{{ g_.emp.full_name }}</td><td class="muted">{{ g_.emp.dept }}</td>
+      {% for c in g_.cells %}<td class="num cell-{{ c.status }}">{{ c.planned | h }} / {{ c.available | h }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p class="legend"><span class="cell-underload">недогрузка &lt; 60 %</span><span class="cell-normal">норма</span><span class="cell-overload">перегрузка &gt; 100 %</span></p>
+</section>
+
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="week" value="{{ ws }}">
+  <h2>План на неделю {{ ws | d }}: часы по проектам</h2>
+  {% if not projects %}<p class="muted">У вас нет активных проектов для планирования.</p>{% else %}
+  <div class="table-scroll">
+  <table class="ts plan">
+    <thead><tr><th class="left">Сотрудник</th>{% for p in projects %}<th title="{{ p.name }}">{{ p.code }}</th>{% endfor %}<th>Итого</th></tr></thead>
+    <tbody>
+    {% for e in employees %}
+      <tr data-row><td class="left">{{ e.full_name }}</td>
+        {% for p in projects %}
+          {% set v = current.get((e.id, p.id)) %}
+          <td><input class="h" data-max="80" name="p_{{ e.id }}_{{ p.id }}" value="{{ v | h if v else '' }}" inputmode="decimal"></td>
+        {% endfor %}
+        <td class="row-total num">0</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions">
+    <button class="btn" name="action" value="copy" formnovalidate>Скопировать план прошлой недели</button>
+    <button class="btn primary" name="action" value="save">Сохранить план</button>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

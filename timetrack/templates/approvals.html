@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Согласование{% endblock %}
+{% block heading %}Согласование табелей{% endblock %}
+{% block subheading %}Записи сотрудников по вашим проектам, отправленные на согласование{% endblock %}
+{% block content %}
+{% if not groups %}
+  <div class="card"><p class="muted">Нет табелей, ожидающих согласования.</p></div>
+{% endif %}
+{% for grp in groups %}
+<form method="post" class="card approval">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="approval-head">
+    <h2>{{ grp.name }} <small>неделя с {{ grp.week | d }}</small></h2>
+    <span class="tag">{{ grp.total | h }} ч</span>
+  </div>
+  <table class="grid-table">
+    <tr><th><input type="checkbox" checked data-check-all></th><th>Дата</th><th>Проект</th><th>Вид работ</th><th class="num">Часы</th><th>Комментарий</th></tr>
+    {% for e in grp.entries %}
+    <tr><td><input type="checkbox" name="entry" value="{{ e.id }}" checked></td><td>{{ e.work_date | d }}</td>
+        <td>{{ e.project_code }}</td><td>{{ e.work_type }}</td><td class="num">{{ e.hours | h }}</td><td>{{ e.comment or '' }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="actions">
+    <input name="reason" placeholder="Причина отклонения" class="reason">
+    <button class="btn danger" name="decision" value="reject">Отклонить</button>
+    <button class="btn primary" name="decision" value="approve">Согласовать</button>
+  </div>
+</form>
+{% endfor %}
+
+{% if history %}
+<section class="card">
+  <h2>Последние решения</h2>
+  <table class="grid-table">
+    <tr><th>Сотрудник</th><th>Дата</th><th>Проект</th><th class="num">Часы</th><th>Решение</th><th>Когда</th></tr>
+    {% for h_ in history %}
+    <tr><td>{{ h_.full_name }}</td><td>{{ h_.work_date | d }}</td><td>{{ h_.project_code }}</td><td class="num">{{ h_.hours | h }}</td>
+        <td><span class="tag st-{{ h_.status }}">{{ 'согласовано' if h_.status == 'approved' else 'отклонено: ' ~ h_.reject_reason }}</span></td>
+        <td class="muted">{{ h_.reviewed_at }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

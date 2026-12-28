@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bar_chart, period_form, meter %}
+{% block title %}План / факт{% endblock %}
+{% block heading %}План / факт по проектам{% endblock %}
+{% block subheading %}{{ d1 | d }} — {{ d2 | d }}{% endblock %}
+{% block tools %}
+  {{ period_form(d1, d2, 'reports.plan_fact') }}
+  <a class="btn" href="{{ url_for('reports.export_xlsx', kind='plan-fact', **{'from': d1, 'to': d2}) }}">Excel</a>
+  <a class="btn" href="{{ url_for('reports.export_xlsx', kind='t13', **{'from': d1, 'to': d2}) }}">Табель Т-13</a>
+{% endblock %}
+{% block content %}
+<section class="kpis">
+  <div class="kpi"><div class="kpi-label">План</div><div class="kpi-value">{{ totals.plan | h }} <small>ч</small></div></div>
+  <div class="kpi"><div class="kpi-label">Факт</div><div class="kpi-value">{{ totals.fact | h }} <small>ч</small></div></div>
+  <div class="kpi"><div class="kpi-label">Выручка</div><div class="kpi-value">{{ totals.revenue | rub }}</div></div>
+  <div class="kpi"><div class="kpi-label">Маржа</div><div class="kpi-value">{{ totals.margin | rub }}</div>
+    <div class="kpi-note">рентабельность {{ (totals.margin / totals.revenue if totals.revenue else 0) | pct }}</div></div>
+</section>
+<section class="card">
+  {% set items = [] %}
+  {% for r in rows %}{% set _ = items.append({'label': r.code, 'a': r.fact, 'b': r.plan}) %}{% endfor %}
+  {{ bar_chart(items, 'Факт', 'План') }}
+</section>
+<section class="card">
+  <div class="table-scroll">
+  <table class="grid-table">
+    <tr><th>Шифр</th><th>Проект</th><th>Клиент</th><th class="num">План, ч</th><th class="num">Факт, ч</th><th class="num">Откл.</th>
+        <th>Бюджет (с начала)</th><th class="num">Выручка</th><th class="num">Себест.</th><th class="num">Маржа</th><th>Риски</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.client }}</td>
+      <td class="num">{{ r.plan | h }}</td><td class="num">{{ r.fact | h }}</td>
+      <td class="num {{ 'bad' if r.deviation > 0.1 else ('warn' if r.deviation < -0.1 else '') }}">{{ '%+.0f' | format(r.deviation * 100) }} %</td>
+      <td>{{ meter(r.budget_used, 'bad' if r.budget_used > 0.9 else '') }}<small>{{ r.spent_total | h }} из {{ r.budget_hours | h }} ч</small></td>
+      <td class="num">{{ r.revenue | rub }}</td><td class="num">{{ r.cost | rub }}</td>
+      <td class="num {{ 'bad' if r.margin < 0 }}">{{ r.margin | rub }}</td>
+      <td>{% for x in r.risk %}<span class="tag bad">{{ x }}</span>{% else %}<span class="tag ok">норма</span>{% endfor %}</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{% endblock %}

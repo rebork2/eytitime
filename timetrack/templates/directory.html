@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block heading %}Нормативно-справочная информация{% endblock %}
+{% block subheading %}{{ cfg.title }} · записей: {{ rows | length }}{% endblock %}
+{% block content %}
+<nav class="tabs">
+  {% for key, d in directories.items() %}<a href="{{ url_for('directories.table', name=key) }}" class="{{ 'on' if key == name }}">{{ d.title }}</a>{% endfor %}
+  {% if user.role == 'admin' %}<a href="{{ url_for('directories.calendar') }}">Производственный календарь</a>{% endif %}
+</nav>
+
+{% if can_edit %}
+<form method="post" class="card form grid-form" autocomplete="off">
+  <h2>{{ 'Редактирование записи' if editing else 'Новая запись' }}</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+  {% for f in fields %}
+    {% set val = editing[f.name] if editing else '' %}
+    <label class="{{ 'check' if f.type == 'bool' }}">{{ f.label }}{% if f.required %} *{% endif %}
+    {% if f.type == 'select' %}
+      <select name="{{ f.name }}" {{ 'required' if f.required }}>
+        {% if not f.required %}<option value="">—</option>{% endif %}
+        {% for v, t in f.options %}<option value="{{ v }}" {{ 'selected' if (val | string) == (v | string) }}>{{ t }}</option>{% endfor %}
+      </select>
+    {% elif f.type == 'bool' %}
+      <input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if (val if editing else True) }}>
+    {% else %}
+      <input name="{{ f.name }}" type="{{ 'date' if f.type == 'date' else 'text' }}" value="{{ val if val is not none else '' }}" {{ 'required' if f.required }}>
+    {% endif %}
+    </label>
+  {% endfor %}
+  {% if name == 'employees' %}<label>Пароль{{ ' (оставьте пустым, чтобы не менять)' if editing else ' *' }}<input name="password" type="password" autocomplete="new-password"></label>{% endif %}
+  <div class="actions">
+    {% if editing %}<a class="btn" href="{{ url_for('directories.table', name=name) }}">Отмена</a>{% endif %}
+    <button class="btn primary">{{ 'Сохранить' if editing else 'Добавить' }}</button>
+  </div>
+</form>
+{% endif %}
+
+<section class="card">
+  <div class="table-scroll">
+  <table class="grid-table">
+    <tr>{% for f in fields %}<th>{{ f.label }}</th>{% endfor %}{% if can_edit %}<th></th>{% endif %}</tr>
+    {% for r in rows %}
+    <tr>
+      {% for f in fields %}
+        {% set v = r[f.name] %}
+        <td>{% if f.type == 'bool' %}{{ 'да' if v else 'нет' }}
+            {% elif f.type == 'select' %}{{ labels[f.name].get(v | string, '—') if v is not none else '—' }}
+            {% elif f.type == 'date' %}{{ v | d }}
+            {% elif f.type == 'number' %}{{ v | h }}
+            {% else %}{{ v or '' }}{% endif %}</td>
+      {% endfor %}
+      {% if can_edit %}<td><div class="row-actions"><a href="{{ url_for('directories.table', name=name, edit=r.id) }}">изменить</a>
+        <form method="post" class="inline" data-confirm="Удалить запись?"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="id" value="{{ r.id }}"><button class="linkbtn danger" name="action" value="delete">удалить</button></form></div></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{% endblock %}

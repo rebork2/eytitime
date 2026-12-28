@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Журнал аудита{% endblock %}
+{% block heading %}Журнал аудита{% endblock %}
+{% block subheading %}Последние 300 событий: входы, изменения данных, выгрузки{% endblock %}
+{% block content %}
+<section class="card">
+  <table class="grid-table">
+    <tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Подробности</th><th>IP</th></tr>
+    {% for r in rows %}
+    <tr class="{{ 'bad-row' if r.action in ('login_failed','access_denied') }}"><td class="nowrap">{{ r.ts }}</td><td>{{ r.full_name or '—' }}</td>
+      <td><code>{{ r.action }}</code></td><td>{{ r.details or '' }}</td><td class="muted">{{ r.ip or '' }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

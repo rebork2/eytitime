@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Импорт из Таймшита{% endblock %}
+{% block heading %}Импорт фактических трудозатрат{% endblock %}
+{% block subheading %}Загрузка согласованных часов из выгрузки корпоративного Таймшита (.xlsx или .csv){% endblock %}
+{% block tools %}<a class="btn" href="{{ url_for('imports.template') }}">Скачать шаблон файла</a>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card form inline">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label class="grow">Файл выгрузки<input type="file" name="file" accept=".xlsx,.csv" required></label>
+  <button class="btn primary">Загрузить</button>
+</form>
+
+{% if result %}
+<section class="card">
+  <h2>Импорт выполнен</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Строк в файле</div><div class="kpi-value">{{ result.rows }}</div></div>
+    <div class="kpi"><div class="kpi-label">Добавлено</div><div class="kpi-value">{{ result.created }}</div></div>
+    <div class="kpi"><div class="kpi-label">Обновлено</div><div class="kpi-value">{{ result.updated }}</div></div>
+    <div class="kpi {{ 'alert' if result.skipped }}"><div class="kpi-label">Пропущено</div><div class="kpi-value">{{ result.skipped }}</div>
+      <div class="kpi-note">записи, введённые вручную, не перезаписываются</div></div>
+    <div class="kpi {{ 'alert' if result.removed }}"><div class="kpi-label">Удалено</div><div class="kpi-value">{{ result.removed | default([]) | length }}</div>
+      <div class="kpi-note">прежние загрузки, которых нет в новом файле</div></div>
+  </div>
+  {% for w in (result.warnings or [])[:50] %}<div class="flash warn">{{ w }}</div>{% endfor %}
+  {% if result.warnings and result.warnings | length > 50 %}<p class="muted">…и ещё предупреждений: {{ result.warnings | length - 50 }}</p>{% endif %}
+  {% if result.removed %}
+  <h2>Удалённые записи</h2>
+  <ul class="errors">{% for r in result.removed[:200] %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if result.removed | length > 200 %}<p class="muted">…и ещё {{ result.removed | length - 200 }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if errors %}
+<section class="card">
+  <h2>Файл не загружен: найдено ошибок — {{ errors | length }}</h2>
+  <p class="muted">Импорт выполняется по принципу «всё или ничего». Исправьте ошибки и загрузите файл повторно.</p>
+  <ul class="errors">{% for e in errors[:200] %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% if errors | length > 200 %}<p class="muted">…и ещё {{ errors | length - 200 }}</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Формат файла</h2>
+  <table class="grid-table">
+    <tr><th>Столбец</th><th>Обязательный</th><th>Пример</th><th>Описание</th></tr>
+    <tr><td>Табельный номер</td><td>да</td><td>0005</td><td>табельный номер из справочника сотрудников</td></tr>
+    <tr><td>Дата</td><td>да</td><td>26.10.2026</td><td>дата работ: ДД.ММ.ГГГГ или ГГГГ-ММ-ДД, не позже сегодняшней</td></tr>
+    <tr><td>Шифр проекта</td><td>да</td><td>PRJ-2026-011</td><td>шифр из справочника проектов</td></tr>
+    <tr><td>Часы</td><td>да</td><td>7,5 или 7:30</td><td>больше 0 и не более 24</td></tr>
+    <tr><td>Вид работ</td><td>нет</td><td>ANL</td><td>код вида работ; по умолчанию — DEV (разработка)</td></tr>
+    <tr><td>Комментарий</td><td>нет</td><td></td><td>до 500 символов</td></tr>
+  </table>
+  <p class="hint">Импортированные записи получают статус «согласовано», так как уже прошли согласование в Таймшите. Новая выгрузка заменяет прежнюю: загруженные ранее часы этих сотрудников за период файла обновляются, а те, которых в файле больше нет, удаляются. Поэтому выгружайте период целиком, по всем своим проектам. Загружайте завершённые недели. Руководитель проекта может загружать данные только по своим проектам.</p>
+</section>
+
+{% if history %}
+<section class="card">
+  <h2>Последние загрузки</h2>
+  <table class="grid-table">
+    <tr><th>Когда</th><th>Кто</th><th>Результат</th></tr>
+    {% for h_ in history %}<tr><td class="nowrap">{{ h_.ts }}</td><td>{{ h_.full_name }}</td><td>{{ h_.details }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}
